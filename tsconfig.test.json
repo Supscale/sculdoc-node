@@ -1,0 +1,9 @@
+{
+	"extends": "./tsconfig.json",
+	"compilerOptions": {
+		"rootDir": ".",
+		"noEmit": true,
+		"paths": { "@supscale/sculdoc-client": ["./src/index.ts"] }
+	},
+	"include": ["src", "tests", "examples"]
+}

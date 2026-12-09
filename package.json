@@ -1,0 +1,72 @@
+{
+	"name": "@supscale/sculdoc-client",
+	"version": "0.4.0",
+	"description": "Official TypeScript client of the Sculdoc API: generate PDF documents from versioned templates, run batches, validate data contracts, send PDFs for signature with Sculdoc Sign and verify webhooks.",
+	"keywords": [
+		"sculdoc",
+		"pdf",
+		"pdf-generation",
+		"document-generation",
+		"templates",
+		"pdf-a",
+		"pdf-ua",
+		"factur-x",
+		"e-signature",
+		"pades",
+		"webhooks",
+		"api-client",
+		"sdk",
+		"typescript",
+		"nodejs"
+	],
+	"homepage": "https://sculdoc.com/en/docs/integration",
+	"bugs": {
+		"url": "https://github.com/Supscale/sculdoc-node/issues",
+		"email": "contact@supscale.com"
+	},
+	"author": {
+		"name": "Supscale",
+		"email": "contact@supscale.com",
+		"url": "https://sculdoc.com"
+	},
+	"type": "module",
+	"main": "./dist/index.js",
+	"types": "./dist/index.d.ts",
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"default": "./dist/index.js"
+		},
+		"./package.json": "./package.json"
+	},
+	"files": [
+		"dist",
+		"examples",
+		"CHANGELOG.md",
+		"LICENSE",
+		"NOTICE"
+	],
+	"sideEffects": false,
+	"engines": {
+		"node": ">=20"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/Supscale/sculdoc-node.git"
+	},
+	"publishConfig": {
+		"registry": "https://registry.npmjs.org",
+		"access": "public"
+	},
+	"scripts": {
+		"build": "tsc -p tsconfig.json",
+		"typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json --noEmit",
+		"test": "vitest run"
+	},
+	"devDependencies": {
+		"@types/node": "^24.13.5",
+		"typescript": "^5",
+		"vitest": "^3"
+	},
+	"license": "Apache-2.0"
+}
