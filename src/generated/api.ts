@@ -648,7 +648,11 @@ export interface paths {
         delete: operations["deleteSignEnvelope"];
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Change a draft envelope before it is sent
+         * @description The terms of a draft: title, message, order, language, expiry, reminders, type of document, evidence only, and the recipients with their verifications (the whole list when given: a recipient kept by its `id` keeps its fields, a missing one is removed with them). The document stays the one of the draft. Same checks as the creation (422 `sign.recipients`, `sign.phone_required`, `sign.level_below_minimum`…); a sent envelope never changes (409 `sign.not_draft`): cancel it and make it again.
+         */
+        patch: operations["updateSignEnvelope"];
         trace?: never;
     };
     "/sign/envelopes/{id}/fields": {
@@ -749,7 +753,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The original PDF, the one sent for signature (prepared: page of signatures, anchors masked), or the final one (sealed, evidence file attached) once completed */
+        /** The original PDF, the one sent for signature (prepared: page of signatures, anchors masked), the current one (with the signatures applied so far), or the final one (sealed, evidence file attached) once completed */
         get: operations["getSignEnvelopeDocument"];
         put?: never;
         post?: never;
@@ -3481,7 +3485,7 @@ export interface components {
         SignEvent: {
             seq: number;
             /** @enum {string} */
-            type: "envelope.created" | "envelope.sent" | "recipient.notified" | "recipient.viewed" | "recipient.consented" | "recipient.otp_sent" | "recipient.phone_entered" | "recipient.otp_verified" | "recipient.otp_blocked" | "recipient.otp_unblocked" | "recipient.signature_captured" | "recipient.signed" | "recipient.signature_applied" | "recipient.declined" | "recipient.reassigned" | "recipient.attested" | "recipient.link_issued" | "envelope.reminded" | "envelope.declined" | "envelope.canceled" | "envelope.expired" | "envelope.completed" | "envelope.documents_deleted";
+            type: "envelope.created" | "envelope.updated" | "envelope.sent" | "recipient.notified" | "recipient.viewed" | "recipient.consented" | "recipient.otp_sent" | "recipient.phone_entered" | "recipient.otp_verified" | "recipient.otp_blocked" | "recipient.otp_unblocked" | "recipient.signature_captured" | "recipient.signed" | "recipient.signature_applied" | "recipient.declined" | "recipient.reassigned" | "recipient.attested" | "recipient.link_issued" | "envelope.reminded" | "envelope.declined" | "envelope.canceled" | "envelope.expired" | "envelope.completed" | "envelope.documents_deleted";
             recipientId: string | null;
             /** Format: date-time */
             at: string;
@@ -3515,6 +3519,55 @@ export interface components {
             })[];
             /** @enum {string} */
             signaturePage?: "auto" | "always" | "never";
+        };
+        SignEnvelopeUpdate: {
+            title?: string;
+            /** @description Shown to the recipients as plain text (links removed) */
+            message?: string | null;
+            /** @enum {string} */
+            signingOrder?: "parallel" | "sequential";
+            /** @enum {string} */
+            locale?: "fr" | "en";
+            expiresInDays?: number;
+            /** @description Automatic reminders of the recipients who have not signed: days after their invitation, increasing, before the expiry (by default 2 and 5, those before the expiry; empty: none) */
+            reminderDays?: number[];
+            /** @description The whole list of the recipients: those missing are removed with their fields; a new one takes the anchors of the document that name its key */
+            recipients?: components["schemas"]["SignRecipientUpdate"][];
+            /**
+             * @description The type of document, from the guide of the levels (`/sign/guide`): kept in the envelope and its evidence file. A signer or approver whose verifications make a level under the minimum of the type (in `documentCountry`) is refused (422 `sign.level_below_minimum`) unless `levelAcknowledged`
+             * @enum {string|null}
+             */
+            documentType?: "commercial-contract" | "service-agreement" | "terms-of-sale" | "quote" | "purchase-order" | "delivery-note" | "work-acceptance" | "nda" | "subcontracting" | "service-report" | "employment-contract" | "fixed-term-contract" | "amendment" | "mutual-termination" | "job-offer" | "resignation-letter" | "expense-report" | "residential-lease" | "commercial-lease" | "inventory-report" | "real-estate-mandate" | "sale-agreement" | "general-meeting-minutes" | "articles-of-association" | "share-transfer" | "business-transfer" | "power-of-attorney" | "mandate" | "invoice" | "loan-agreement" | "consumer-credit" | "guarantee" | "acknowledgment-of-debt" | "debt-assignment" | "insurance-contract" | "sepa-mandate" | "calibration-certificate" | "test-report" | "attestation" | "gdpr-consent" | "parental-authorization" | "will" | "notarial-deed" | "public-tender" | "internship-agreement" | "apprenticeship-contract" | "telework-agreement" | "non-compete-agreement" | "final-pay-settlement" | "training-agreement" | "settlement-agreement" | "data-processing-agreement" | "franchise-agreement" | "letter-of-intent" | "share-subscription" | "medical-consent" | "grant-agreement" | "declaration-of-conformity" | "nonconformity-report" | null;
+            /**
+             * @description The country of the guide the type is read for (`EU` or absent: the European Union; `FR`, `ES`, `AD`, `DE`): its minimum level may differ (a German fixed-term contract calls for the qualified level)
+             * @enum {string|null}
+             */
+            documentCountry?: "EU" | "FR" | "ES" | "AD" | "DE" | null;
+            levelAcknowledged?: boolean;
+            keepDocuments?: boolean;
+        };
+        SignRecipientUpdate: {
+            /** @description The name of the recipient in the anchors (`{{sign:client}}`), the fields and the signature field blocks of a template; `signer1`, `signer2`… by position otherwise */
+            key?: string;
+            name: string;
+            /** Format: email */
+            email: string;
+            /** @description Mobile phone number in E.164 (`+33612345678`), required with `sms_code` when the sender gives it (`phoneSource: sender`, 422 `sign.phone_required` without it): the one-time codes are sent to it by SMS (422 `sign.phone_invalid` for a number that cannot receive them). Fixed once sent; the signer sees its last two digits. Absent when the recipient types it (`phoneSource: recipient`) */
+            phone?: string | null;
+            role?: components["schemas"]["SignRole"];
+            /** @description `sequential` envelopes: the order of signature (1 first); recipients of the same order form a group, invited together; 1 by default */
+            routingOrder?: number;
+            /** @description What Sculdoc checks before the signature of this signer or approver (an empty list: none, the sender hands the link over); the level is deduced from them. Takes precedence over `preset`; `preset: simple` when both are absent. Ignored for a copy */
+            verifications?: components["schemas"]["SignVerificationKind"][];
+            preset?: components["schemas"]["SignPreset"];
+            phoneSource?: components["schemas"]["SignPhoneSource"];
+            /**
+             * @description Deprecated (session 76): use `verifications` or `preset`. `simple` is the simple preset, `advanced` the code by SMS to `phone`, now the `reinforced` preset; the response carries a `Deprecation` header
+             * @enum {string}
+             */
+            level?: "simple" | "advanced";
+            /** @description A recipient of the draft kept with its fields (matched by address otherwise); a recipient without it is added */
+            id?: string;
         };
         SignOverview: {
             drafts: number;
@@ -7514,6 +7567,86 @@ export interface operations {
             };
         };
     };
+    updateSignEnvelope: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignEnvelopeUpdate"];
+            };
+        };
+        responses: {
+            /** @description Draft changed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignEnvelopePlaced"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Insufficient permissions */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found in this organization */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict with the current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Validation failed (issues carry JSON paths) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     setSignEnvelopeFields: {
         parameters: {
             query?: never;
@@ -7928,8 +8061,8 @@ export interface operations {
     getSignEnvelopeDocument: {
         parameters: {
             query?: {
-                /** @description `prepared`: the document the recipients sign (the original itself when it was not prepared) */
-                version?: "original" | "prepared" | "final";
+                /** @description `prepared`: the document the recipients sign (the original itself when it was not prepared); `current`: the document as it stands, with the signatures applied so far (the final document once completed, the document to sign before any signature), as the recipients see it */
+                version?: "original" | "prepared" | "current" | "final";
             };
             header?: never;
             path: {

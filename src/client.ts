@@ -64,6 +64,7 @@ export type SignEnvelopeDetail = Schemas['SignEnvelopeDetail'];
 export type SignEnvelopeCreate = Schemas['SignEnvelopeCreate'];
 /** An envelope with its fields and what was read of its document (page sizes, fields of the PDF, anchors, warnings). */
 export type SignEnvelopePlaced = Schemas['SignEnvelopePlaced'];
+export type SignEnvelopeUpdate = Schemas['SignEnvelopeUpdate'];
 /**
  * A field given at the creation: a signature field of the PDF by its `name`, or coordinates (`page` from 0, `x`, `y`
  * of its bottom left corner from the bottom left of the page, `w`, `h`, `unit` `pt` or `mm`).
@@ -562,6 +563,9 @@ export class SculdocClient {
 			return this.json('GET', `/sign/envelopes${q ? `?${q}` : ''}`);
 		},
 		send: (id: string): Promise<SignEnvelope> => this.json('POST', `/sign/envelopes/${segment(id)}/send`),
+		/** Changes a draft before it is sent: its terms and, when given, the whole list of its recipients. */
+		update: (id: string, body: SignEnvelopeUpdate): Promise<SignEnvelopePlaced> =>
+			this.json('PATCH', `/sign/envelopes/${segment(id)}`, { body }),
 		/** Places the fields of a draft (they replace all its fields). */
 		setFields: (id: string, body: SignFieldsUpdate): Promise<SignEnvelopePlaced> =>
 			this.json('PUT', `/sign/envelopes/${segment(id)}/fields`, { body }),
@@ -604,10 +608,14 @@ export class SculdocClient {
 			await this.call('DELETE', `/sign/envelopes/${segment(id)}`);
 		},
 		/**
-		 * The PDF: `final` (sealed, evidence file attached) once completed, `prepared` (the document the recipients sign:
-		 * page of signatures added, anchors masked), or the `original`.
+		 * The PDF: `final` (sealed, evidence file attached) once completed, `current` (as it stands, with the signatures
+		 * applied so far), `prepared` (the document the recipients sign: page of signatures added, anchors masked), or the
+		 * `original`.
 		 */
-		document: async (id: string, version: 'final' | 'prepared' | 'original' = 'final'): Promise<Uint8Array> =>
+		document: async (
+			id: string,
+			version: 'final' | 'current' | 'prepared' | 'original' = 'final',
+		): Promise<Uint8Array> =>
 			new Uint8Array(
 				await (
 					await this.call('GET', `/sign/envelopes/${segment(id)}/document?version=${version}`, {

@@ -341,6 +341,20 @@ describe('Sculdoc Sign', () => {
 		});
 	});
 
+	it('changes a draft before it is sent (session 92)', async () => {
+		const api = fakeApi(() => Response.json({ id: 'env_1', status: 'draft' }));
+		const client = new SculdocClient({ baseUrl: 'https://api.test', apiKey: 'sk_sign', fetch: api.fetch });
+		await client.sign.update('env_1', {
+			title: 'Devis v2',
+			recipients: [{ id: 'rcp_1', name: 'Ada', email: 'ada@example.com' }],
+		});
+		expect(api.seen[0]).toMatchObject({
+			method: 'PATCH',
+			url: 'https://api.test/v1/sign/envelopes/env_1',
+			body: { title: 'Devis v2', recipients: [{ id: 'rcp_1', name: 'Ada', email: 'ada@example.com' }] },
+		});
+	});
+
 	it('creates an envelope from a PDF uploaded as multipart or from a render, and reads its documents', async () => {
 		const api = fakeApi((s) =>
 			s.url.endsWith('/document?version=final')

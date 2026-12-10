@@ -1,5 +1,12 @@
 # @supscale/sculdoc-client
 
+## 0.5.0
+
+### Minor Changes
+
+- 7dd0f8e: Sculdoc Sign: `GET /v1/sign/envelopes/{id}/document?version=current` returns the document of an envelope as it stands, with the signatures applied so far (the document to sign before any signature, the final document once completed), as the recipients see it: `sign.document(id, 'current')` in TypeScript, Python and PHP, `SignDocumentCurrent` in Go, `SignDocumentVersion.Current` in C#, `"current"` in Java.
+- 23a76d4: Sculdoc Sign: a draft envelope can be changed before it is sent, `PATCH /v1/sign/envelopes/{id}` (`sign.update` in TypeScript, `update` in Python, Java, PHP and Go, `UpdateAsync` in C#): its title, message, order, language, expiry, reminders, type of document, evidence only and, when given, the whole list of its recipients (a recipient kept by its `id` keeps its fields, a missing one is removed with them, a new one takes the anchors that name its key). A sent envelope still never changes (409 `sign.not_draft`). The journal records the change as `envelope.updated`.
+
 ## 0.4.0
 
 ### Minor Changes
