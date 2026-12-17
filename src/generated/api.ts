@@ -1014,6 +1014,16 @@ export interface components {
          *     | `cli.token_invalid` | 401 |  | The token of the CLI is revoked or expired: `sculdoc login` again |
          *     | `cli.renewal_exhausted` | 409 |  | A token of the CLI is not renewed past 90 days after its approval: sign in again |
          *     | `cli.forbidden` | 403 |  | This action is done in the browser, not with a token of the CLI (account security, platform, identity provider, transfer, deletion, payment) |
+         *     | `connection.forbidden` | 403 |  | This action is done in the browser, not by a connected application (the account, its accesses, and what the CLI may not do) |
+         *     | `assistant.unavailable` | 503 |  | The assistant is off in this environment, or the AI is not configured |
+         *     | `assistant.busy` | 409 |  | The assistant is still answering in this conversation, or in two other conversations of the person: wait or stop it |
+         *     | `assistant.rate_limited` | 429 |  | Too many messages to the assistant, of the person or of the organization: wait |
+         *     | `assistant.confirmation_unknown` | 409 |  | The action is no longer waiting for a confirmation (answered, or declined) |
+         *     | `assistant.confirmation_expired` | 409 |  | The action waited too long for its confirmation: ask the assistant again |
+         *     | `oauth.invalid_client` | 400 |  | The application is unknown, or its metadata document cannot be read |
+         *     | `oauth.invalid_redirect_uri` | 400 |  | The redirect URI is not one the application registered |
+         *     | `oauth.invalid_request` | 400 |  | The authorization request is invalid (response type, PKCE, scope or resource) |
+         *     | `oauth.organization_required` | 400 |  | Choose one of the organizations of the account for the application |
          *     | `auth.email_unverified` | 403 |  | The e-mail address of the account is not verified |
          *     | `auth.two_factor_required` | 403 | `organizationId` | This organization requires a second factor of its members: activate it in the account settings (GET /me/two-factor) |
          *     | `organization.two_factor_owner_first` | 409 |  | Activate a second factor on your own account before requiring it of the members |
@@ -1042,7 +1052,12 @@ export interface components {
          *     | `sign.unavailable` | 503 |  | The document cannot be checked now (seal service unavailable): retry later |
          *     | `sign.render_unavailable` | 409 | `renderId` | The document of this render is not available (failed or expired) |
          *     | `sign.level_unavailable` | 422 |  | This level of signature is not available |
-         *     | `sign.verification_unavailable` | 422 |  | The identity verification is not available yet (no provider connected): the Advanced level opens with it |
+         *     | `sign.verification_unavailable` | 422 |  | The identity verification is not available here (no provider connected): the Advanced level opens with it |
+         *     | `sign.identity_required` | 409 |  | The identity of the recipient is verified first, at the provider, through this link (POST …/identity) |
+         *     | `sign.identity_name_mismatch` | 409 |  | The name read on the identity document is not the name of the recipient: the sender corrects it, then the recipient verifies again |
+         *     | `sign.identity_attempts` | 409 | `max` | Three identity verifications at most for a recipient: the sender sends the envelope again |
+         *     | `sign.identity_not_required` | 409 |  | The sender did not ask an identity verification for this recipient |
+         *     | `sign.identity_failed` | 502 |  | The identity verification could not be opened at the provider: try again |
          *     | `sign.phone_required` | 422 |  | A code by SMS needs a mobile phone number (E.164): given by the sender (`phone`), or typed by the recipient (`phoneSource: recipient`, then `phone` of POST …/otp) |
          *     | `sign.phone_changes` | 429 |  | Three numbers at most for the codes by SMS of a recipient: the sender sends the envelope again |
          *     | `sign.phone_fixed` | 409 |  | The number of this recipient no longer changes: given by the sender, or a code was entered for it |
@@ -1211,7 +1226,26 @@ export interface components {
          *     | `asset.unknown` | 422 |  | Unknown asset: deposit it with POST /assets |
          *     | `folder.missing` | 422 |  | The target folder was deleted during the import |
          *     | `quota.documents_per_month` | 429 | `used`, `max` | Documents of the month included in the plan (`free`; a paid plan counts its overage instead) |
-         *     | `quota.ai_imports_per_month` | 429 | `used`, `max` | AI imports of the month: none left on a plan that sells none (`free`) |
+         *     | `quota.ai_imports_per_month` | 429 | `used`, `max` | Deprecated, no longer answered since the AI credits (session 97): `quota.ai_credits_per_month` |
+         *     | `ai.overage_cap_max` | 422 | `max` | The cap of the AI credits beyond the plan goes beyond the most the organization may set (ten times its credits included by default): contact the platform, which raises it for the organization |
+         *     | `ai.organization_provider_failed` | 502 |  | The AI provider of the organization (its key of Anthropic, its Google Cloud project) refused or failed: its administrators are told; never a fallback on the credits of the platform (`error` of the `done` event of an exchange with the assistant, whose stream answered 200) |
+         *     | `ai.organization_provider_missing` | 503 |  | The AI settings of the organization name its own provider, whose key was removed or whose project is not verified: its administrators fix it or go back to the credits of Sculdoc |
+         *     | `ai.europe_unavailable` | 503 |  | The European option of the organization is on, but the platform does not offer it at the moment: the AI of the organization is suspended, never processed elsewhere |
+         *     | `ai.vertex_unavailable` | 503 |  | Google Cloud (Vertex AI) is not available on this platform: the AI of an organization that uses its project is suspended |
+         *     | `ai.keys_unavailable` | 503 |  | This platform does not seal nor open the keys of the organizations |
+         *     | `ai.key_format` | 422 |  | Not a key of the API of Anthropic (`sk-ant-…`) |
+         *     | `ai.key_refused` | 422 |  | Anthropic refused the key (revoked, of another workspace…): it is not kept |
+         *     | `ai.key_model_refused` | 422 |  | Anthropic accepted the key but refused the model of the organization |
+         *     | `ai.key_workspace` | 422 |  | The key is not scoped to a workspace of Anthropic (scope of the whole organization): create it in a workspace |
+         *     | `ai.provider_unreachable` | 502 |  | The provider did not answer the check of the key: try again |
+         *     | `ai.key_missing` | 422 |  | Its key of Anthropic must be given before the organization chooses it |
+         *     | `ai.key_in_use` | 409 |  | The AI of the organization goes through this key: choose another provider first |
+         *     | `ai.project_missing` | 422 |  | Its Google Cloud project must be connected and tested before the organization chooses it |
+         *     | `ai.project_format` | 422 |  | Not a Google Cloud project id |
+         *     | `ai.project_unverified` | 422 | `problem` | The project that serves the AI of the organization is replaced only by one that passes the test (`problem`: `label`, `access`, `model`, `unreachable`) |
+         *     | `ai.project_in_use` | 409 |  | The AI of the organization goes through this project: choose another provider first |
+         *     | `ai.model_byok_only` | 422 |  | Opus is offered with the provider of the organization only |
+         *     | `quota.ai_credits_per_month` | 429 | `used`, `max`, `overageCap`, `overageCapMax`, `reason` | AI credits of the month used up: the plan sells none beyond (`free`, whose credits are each person's; `reason: credits`), the cap of the organization beyond the plan is reached (`overage_cap`, set by its administrators), the credits are each person's and an API key asks (`person`), or the plan offers no AI import (`plan`: `free`) |
          *     | `quota.sign_signatures_per_month` | 429 | `used`, `max`, `adds` | Signatures of Sculdoc Sign of the month included in the plan reached: the envelope adds more (`free`; a paid plan counts its overage instead) |
          *     | `usage.month` | 422 |  | The month of a statement is written YYYY-MM and has started |
          *     | `usage.range` | 422 |  | The period of a usage series: `from` and `to` written YYYY-MM (months) or YYYY-MM-DD (days), started, `from` not after `to`, 12 months or 366 days at most |
@@ -1378,6 +1412,13 @@ export interface components {
          *
          *     | Code | Status | Params | Description |
          *     |---|---|---|---|
+         *     | `assistant.failed` |  |  | The assistant failed during the exchange |
+         *     | `assistant.interrupted` |  |  | The exchange was interrupted (the instance of the platform stopped) |
+         *     | `assistant.provider_auth` |  |  | The provider of the AI refused the credentials of the platform |
+         *     | `assistant.provider_rate_limited` |  |  | The provider of the AI limits the platform for a moment |
+         *     | `assistant.provider_overloaded` |  |  | The provider of the AI is overloaded for a moment |
+         *     | `assistant.provider_invalid` |  |  | The provider of the AI refused the request (a conversation too long) |
+         *     | `assistant.provider_unavailable` |  |  | The provider of the AI did not answer |
          *     | `job.invalid` |  |  | Invalid render job |
          *     | `signfield.recipient` |  |  | A signature field block has no recipient once evaluated |
          *     | `signfield.size` |  |  | A signature field block needs an absolute size (mm, cm, in, pt) |
@@ -1660,6 +1701,16 @@ export interface components {
          *     | `cli.token_invalid` | 401 |  | The token of the CLI is revoked or expired: `sculdoc login` again |
          *     | `cli.renewal_exhausted` | 409 |  | A token of the CLI is not renewed past 90 days after its approval: sign in again |
          *     | `cli.forbidden` | 403 |  | This action is done in the browser, not with a token of the CLI (account security, platform, identity provider, transfer, deletion, payment) |
+         *     | `connection.forbidden` | 403 |  | This action is done in the browser, not by a connected application (the account, its accesses, and what the CLI may not do) |
+         *     | `assistant.unavailable` | 503 |  | The assistant is off in this environment, or the AI is not configured |
+         *     | `assistant.busy` | 409 |  | The assistant is still answering in this conversation, or in two other conversations of the person: wait or stop it |
+         *     | `assistant.rate_limited` | 429 |  | Too many messages to the assistant, of the person or of the organization: wait |
+         *     | `assistant.confirmation_unknown` | 409 |  | The action is no longer waiting for a confirmation (answered, or declined) |
+         *     | `assistant.confirmation_expired` | 409 |  | The action waited too long for its confirmation: ask the assistant again |
+         *     | `oauth.invalid_client` | 400 |  | The application is unknown, or its metadata document cannot be read |
+         *     | `oauth.invalid_redirect_uri` | 400 |  | The redirect URI is not one the application registered |
+         *     | `oauth.invalid_request` | 400 |  | The authorization request is invalid (response type, PKCE, scope or resource) |
+         *     | `oauth.organization_required` | 400 |  | Choose one of the organizations of the account for the application |
          *     | `auth.email_unverified` | 403 |  | The e-mail address of the account is not verified |
          *     | `auth.two_factor_required` | 403 | `organizationId` | This organization requires a second factor of its members: activate it in the account settings (GET /me/two-factor) |
          *     | `organization.two_factor_owner_first` | 409 |  | Activate a second factor on your own account before requiring it of the members |
@@ -1688,7 +1739,12 @@ export interface components {
          *     | `sign.unavailable` | 503 |  | The document cannot be checked now (seal service unavailable): retry later |
          *     | `sign.render_unavailable` | 409 | `renderId` | The document of this render is not available (failed or expired) |
          *     | `sign.level_unavailable` | 422 |  | This level of signature is not available |
-         *     | `sign.verification_unavailable` | 422 |  | The identity verification is not available yet (no provider connected): the Advanced level opens with it |
+         *     | `sign.verification_unavailable` | 422 |  | The identity verification is not available here (no provider connected): the Advanced level opens with it |
+         *     | `sign.identity_required` | 409 |  | The identity of the recipient is verified first, at the provider, through this link (POST …/identity) |
+         *     | `sign.identity_name_mismatch` | 409 |  | The name read on the identity document is not the name of the recipient: the sender corrects it, then the recipient verifies again |
+         *     | `sign.identity_attempts` | 409 | `max` | Three identity verifications at most for a recipient: the sender sends the envelope again |
+         *     | `sign.identity_not_required` | 409 |  | The sender did not ask an identity verification for this recipient |
+         *     | `sign.identity_failed` | 502 |  | The identity verification could not be opened at the provider: try again |
          *     | `sign.phone_required` | 422 |  | A code by SMS needs a mobile phone number (E.164): given by the sender (`phone`), or typed by the recipient (`phoneSource: recipient`, then `phone` of POST …/otp) |
          *     | `sign.phone_changes` | 429 |  | Three numbers at most for the codes by SMS of a recipient: the sender sends the envelope again |
          *     | `sign.phone_fixed` | 409 |  | The number of this recipient no longer changes: given by the sender, or a code was entered for it |
@@ -1857,7 +1913,26 @@ export interface components {
          *     | `asset.unknown` | 422 |  | Unknown asset: deposit it with POST /assets |
          *     | `folder.missing` | 422 |  | The target folder was deleted during the import |
          *     | `quota.documents_per_month` | 429 | `used`, `max` | Documents of the month included in the plan (`free`; a paid plan counts its overage instead) |
-         *     | `quota.ai_imports_per_month` | 429 | `used`, `max` | AI imports of the month: none left on a plan that sells none (`free`) |
+         *     | `quota.ai_imports_per_month` | 429 | `used`, `max` | Deprecated, no longer answered since the AI credits (session 97): `quota.ai_credits_per_month` |
+         *     | `ai.overage_cap_max` | 422 | `max` | The cap of the AI credits beyond the plan goes beyond the most the organization may set (ten times its credits included by default): contact the platform, which raises it for the organization |
+         *     | `ai.organization_provider_failed` | 502 |  | The AI provider of the organization (its key of Anthropic, its Google Cloud project) refused or failed: its administrators are told; never a fallback on the credits of the platform (`error` of the `done` event of an exchange with the assistant, whose stream answered 200) |
+         *     | `ai.organization_provider_missing` | 503 |  | The AI settings of the organization name its own provider, whose key was removed or whose project is not verified: its administrators fix it or go back to the credits of Sculdoc |
+         *     | `ai.europe_unavailable` | 503 |  | The European option of the organization is on, but the platform does not offer it at the moment: the AI of the organization is suspended, never processed elsewhere |
+         *     | `ai.vertex_unavailable` | 503 |  | Google Cloud (Vertex AI) is not available on this platform: the AI of an organization that uses its project is suspended |
+         *     | `ai.keys_unavailable` | 503 |  | This platform does not seal nor open the keys of the organizations |
+         *     | `ai.key_format` | 422 |  | Not a key of the API of Anthropic (`sk-ant-…`) |
+         *     | `ai.key_refused` | 422 |  | Anthropic refused the key (revoked, of another workspace…): it is not kept |
+         *     | `ai.key_model_refused` | 422 |  | Anthropic accepted the key but refused the model of the organization |
+         *     | `ai.key_workspace` | 422 |  | The key is not scoped to a workspace of Anthropic (scope of the whole organization): create it in a workspace |
+         *     | `ai.provider_unreachable` | 502 |  | The provider did not answer the check of the key: try again |
+         *     | `ai.key_missing` | 422 |  | Its key of Anthropic must be given before the organization chooses it |
+         *     | `ai.key_in_use` | 409 |  | The AI of the organization goes through this key: choose another provider first |
+         *     | `ai.project_missing` | 422 |  | Its Google Cloud project must be connected and tested before the organization chooses it |
+         *     | `ai.project_format` | 422 |  | Not a Google Cloud project id |
+         *     | `ai.project_unverified` | 422 | `problem` | The project that serves the AI of the organization is replaced only by one that passes the test (`problem`: `label`, `access`, `model`, `unreachable`) |
+         *     | `ai.project_in_use` | 409 |  | The AI of the organization goes through this project: choose another provider first |
+         *     | `ai.model_byok_only` | 422 |  | Opus is offered with the provider of the organization only |
+         *     | `quota.ai_credits_per_month` | 429 | `used`, `max`, `overageCap`, `overageCapMax`, `reason` | AI credits of the month used up: the plan sells none beyond (`free`, whose credits are each person's; `reason: credits`), the cap of the organization beyond the plan is reached (`overage_cap`, set by its administrators), the credits are each person's and an API key asks (`person`), or the plan offers no AI import (`plan`: `free`) |
          *     | `quota.sign_signatures_per_month` | 429 | `used`, `max`, `adds` | Signatures of Sculdoc Sign of the month included in the plan reached: the envelope adds more (`free`; a paid plan counts its overage instead) |
          *     | `usage.month` | 422 |  | The month of a statement is written YYYY-MM and has started |
          *     | `usage.range` | 422 |  | The period of a usage series: `from` and `to` written YYYY-MM (months) or YYYY-MM-DD (days), started, `from` not after `to`, 12 months or 366 days at most |
@@ -2024,6 +2099,13 @@ export interface components {
          *
          *     | Code | Status | Params | Description |
          *     |---|---|---|---|
+         *     | `assistant.failed` |  |  | The assistant failed during the exchange |
+         *     | `assistant.interrupted` |  |  | The exchange was interrupted (the instance of the platform stopped) |
+         *     | `assistant.provider_auth` |  |  | The provider of the AI refused the credentials of the platform |
+         *     | `assistant.provider_rate_limited` |  |  | The provider of the AI limits the platform for a moment |
+         *     | `assistant.provider_overloaded` |  |  | The provider of the AI is overloaded for a moment |
+         *     | `assistant.provider_invalid` |  |  | The provider of the AI refused the request (a conversation too long) |
+         *     | `assistant.provider_unavailable` |  |  | The provider of the AI did not answer |
          *     | `job.invalid` |  |  | Invalid render job |
          *     | `signfield.recipient` |  |  | A signature field block has no recipient once evaluated |
          *     | `signfield.size` |  |  | A signature field block needs an absolute size (mm, cm, in, pt) |
@@ -2886,8 +2968,11 @@ export interface components {
                 /** @enum {string} */
                 clusters: "reject" | "largest";
                 llm: {
-                    /** @enum {string} */
-                    model: "sonnet" | "haiku";
+                    /**
+                     * @description The model of the organization when the import was asked (`opus`: with its own provider)
+                     * @enum {string}
+                     */
+                    model: "sonnet" | "haiku" | "opus";
                 } | null;
                 /** @description Import run again in another mode (`POST /imports/{id}/reimport`): its id */
                 from?: string;
@@ -3101,6 +3186,26 @@ export interface components {
             identification: string | null;
             /** @description Too many wrong one-time codes: the recipient waits for the sender to unblock them (POST …/otp/unblock) */
             otpBlocked: boolean;
+            /** @description With the verification `identity` (session 106): where the identity verification of the recipient stands; `mismatch`: the provider approved a document whose name is not the one given (`nameRead`): correct the name (POST …/reassign), the recipient verifies again. Null without it */
+            identity?: {
+                /**
+                 * @description `none`: not started; `pending`: at the provider, or in its review; `approved`; `declined` (the signer may start again while `checksLeft`); `mismatch`: approved, but the name read on the document is not the name of the recipient
+                 * @enum {string}
+                 */
+                status: "none" | "pending" | "approved" | "declined" | "mismatch";
+                /** @description The provider of the latest verification (`didit`) */
+                provider: string | null;
+                /** Format: date-time */
+                checkedAt: string | null;
+                /** @description The kind of document, as the provider names it */
+                documentKind: string | null;
+                /** @description The country of the document (ISO 3166-1 alpha-3 with Didit) */
+                documentCountry: string | null;
+                /** @description With `mismatch`: the name read on the document */
+                nameRead: string | null;
+                /** @description Verifications left (3 in all) */
+                checksLeft: number;
+            } | null;
             /** @description In person: who attested the identity, on which device, from which document */
             attestation: {
                 operator: string;
@@ -3138,7 +3243,7 @@ export interface components {
          */
         SignLevel: "simple" | "reinforced" | "advanced";
         /**
-         * @description What Sculdoc checks before the signature: `email_link` (the personal link e-mailed; without it, the sender hands it over: signing URL or tablet), `email_code` (a one-time code e-mailed, entered on the signing page: access to the mailbox), `sms_code` (a one-time code by SMS: possession of the phone, not the identity), `identity` (an identity verification by a provider: refused, 422 `sign.verification_unavailable`, until one is connected)
+         * @description What Sculdoc checks before the signature: `email_link` (the personal link e-mailed; without it, the sender hands it over: signing URL or tablet), `email_code` (a one-time code e-mailed, entered on the signing page: access to the mailbox), `sms_code` (a one-time code by SMS: possession of the phone, not the identity), `identity` (an identity verification by a provider, session 106: refused, 422 `sign.verification_unavailable`, where none is connected)
          * @enum {string}
          */
         SignVerificationKind: "email_link" | "email_code" | "sms_code" | "identity";
@@ -3205,6 +3310,8 @@ export interface components {
             hideAnchors: boolean;
             /** @enum {string} */
             signaturePage: "auto" | "always" | "never";
+            /** @description The document declares PDF/UA (or was rendered in the `accessible` profile): it is signed without visible marks, to keep it accessible; the fields placed are not drawn, the signatures are listed on the page of signatures and in the verification */
+            invisibleSignatures: boolean;
         };
         SignEnvelope: {
             id: string;
@@ -3485,7 +3592,7 @@ export interface components {
         SignEvent: {
             seq: number;
             /** @enum {string} */
-            type: "envelope.created" | "envelope.updated" | "envelope.sent" | "recipient.notified" | "recipient.viewed" | "recipient.consented" | "recipient.otp_sent" | "recipient.phone_entered" | "recipient.otp_verified" | "recipient.otp_blocked" | "recipient.otp_unblocked" | "recipient.signature_captured" | "recipient.signed" | "recipient.signature_applied" | "recipient.declined" | "recipient.reassigned" | "recipient.attested" | "recipient.link_issued" | "envelope.reminded" | "envelope.declined" | "envelope.canceled" | "envelope.expired" | "envelope.completed" | "envelope.documents_deleted";
+            type: "envelope.created" | "envelope.updated" | "envelope.sent" | "recipient.notified" | "recipient.viewed" | "recipient.consented" | "recipient.otp_sent" | "recipient.phone_entered" | "recipient.otp_verified" | "recipient.otp_blocked" | "recipient.otp_unblocked" | "recipient.identity_started" | "recipient.identity_checked" | "recipient.signature_captured" | "recipient.signed" | "recipient.signature_applied" | "recipient.declined" | "recipient.reassigned" | "recipient.attested" | "recipient.link_issued" | "envelope.reminded" | "envelope.declined" | "envelope.canceled" | "envelope.expired" | "envelope.completed" | "envelope.documents_deleted";
             recipientId: string | null;
             /** Format: date-time */
             at: string;
@@ -3614,10 +3721,15 @@ export interface components {
             /** @description What changed after this signature is permitted (signatures, validation data) */
             permitted: boolean;
             /**
-             * @description `recipient`: a signature of a recipient, by a certificate of the Sculdoc Sign authority; `seal`: a seal of the platform (or another trusted signature); `timestamp`: a document timestamp; `other`: a signature we do not vouch for
+             * @description `recipient`: a signature of a recipient, by a certificate of the Sculdoc Sign authority, or by the seal of the platform in their name on a revision we recorded for them; `seal`: a seal of the platform (or another trusted signature); `timestamp`: a document timestamp; `other`: a signature we do not vouch for
              * @enum {string}
              */
             kind: "recipient" | "seal" | "timestamp" | "other";
+            /**
+             * @description For a signature of a recipient: `recipient`, a certificate issued to them by the Sculdoc Sign authority (Advanced level, and every level of the envelopes sent before policy 1.2); `platform`, the certificate of the seal of the platform, applied in their name (Simple and Simple reinforced since policy 1.2). Null for the other kinds
+             * @enum {string|null}
+             */
+            signedWith: "recipient" | "platform" | null;
             field: string;
             name: string | null;
             email: string | null;
